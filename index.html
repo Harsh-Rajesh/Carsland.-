@@ -1981,6 +1981,25 @@ function cwOpen(){if($("cwov"))return;if(DRV)driveStop();const ov=document.creat
 function cwClose(){const o=$("cwov");if(o)o.remove();document.body.classList.remove("cwon");try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}try{presenceSoon()}catch(e){}}
 window.addEventListener("message",e=>{const d=e.data,f=$("cwif");if(d&&d.cw==="hello"&&f&&e.source===f.contentWindow){try{f.contentWindow.postMessage({cw:"cfg",base:bzBase()||"",fid:S.fid||"",name:myName().slice(0,14)},"*")}catch(x){}return}if(!d||d.cw!=="end"||!f||e.source!==f.contentWindow)return;const r=Math.max(1,Math.min(50,d.round|0)),c=d.win?150+r*50:40;
  if(!(S.inf&&S.inf.coins))S.coins+=c;S.cwb=Math.max(S.cwb||0,d.win?r:0);hist("⚔️",(d.win?"Won":"Lost")+" Clash Warriors battle "+r+": +🪙 "+c);save();upd();toast((d.win?"⚔️ Victory! ":"⚔️ Battle over. ")+"+🪙 "+c+" in Car Land")});
+/* ===== Admins from the code: the owner can see them and remove their admin ===== */
+let CADB={};
+const agoTxt=t=>{if(!t)return"";const d=(Date.now()-t)/6e4;return d<2?"online now":d<60?"seen "+Math.round(d)+" min ago":d<1440?"seen "+Math.round(d/60)+" h ago":"seen "+Math.round(d/1440)+" d ago"};
+async function cadmCard(fresh){const el=$("cac");if(!el)return;if(!harshOwn()){el.style.display="none";return}el.style.display="";
+ if(!bzBase()){el.innerHTML="<b>🔑 Admins from the code</b><p><small>This needs the online database (Settings → 🛒 Bazaar).</small></p>";return}
+ if(fresh!==false){el.innerHTML="<b>🔑 Admins from the code</b><p><small>Loading…</small></p>";try{await seenFetch()}catch(e){}try{const j=await rdb("GET","/admrevoke");CADB=j&&typeof j==="object"?j:{}}catch(e){CADB={}}if(!$("cac"))return}
+ const row="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #8883;flex-wrap:wrap";
+ const L=(Array.isArray(RPR)?RPR:[]).filter(p=>p.c&&p.fid!==S.fid).sort((a,b)=>b.ts-a.ts),B=Object.values(CADB||{}).filter(v=>v&&v.fid);
+ el.innerHTML=`<b>🔑 Admins from the code</b><p style="margin:6px 0"><small>Players who unlocked the 🛠️ Admin tab by typing the admin code. <b>Remove admin</b> takes the Admin tab away and stops that account from using the code again, until you tap <b>Allow again</b>. Players who are online lose it within 30 seconds; others lose it the next time they open Car Land.</small></p>
+ ${L.length?L.map(p=>{const gone=!!CADB[cleanId(p.fid)];return`<div style="${row}"><span>👑 <b>${esc(p.name)}</b> <small>${esc(p.fid)} · ${agoTxt(p.ts)}</small>${gone?`<br><small>⏳ Removed. Waiting for them to open Car Land…</small>`:""}</span>${gone?"":`<button class="t dng" data-cad="${esc(p.fid)}" data-cn="${esc(p.name)}" style="flex:none">🔒 Remove admin</button>`}</div>`}).join(""):"<p style='margin:6px 0'><small>Nobody else has admin from the code right now.</small></p>"}
+ ${B.length?`<p style="margin:12px 0 2px"><b>🚫 Not allowed to use the admin code</b></p>`+B.map(v=>`<div style="${row}"><span><b>${esc(String(v.n||"Player").slice(0,20))}</b> <small>${esc(v.fid)}</small></span><button class="t" data-cau="${esc(v.fid)}" style="flex:none">✅ Allow again</button></div>`).join(""):""}
+ <p style="margin:10px 0 0"><button class="t" id="cacr" style="flex:none">🔄 Refresh</button></p>`;
+ $("cacr").onclick=()=>cadmCard();
+ el.querySelectorAll("[data-cad]").forEach(b=>b.onclick=async()=>{const fid=b.dataset.cad,n=b.dataset.cn;if(!confirm("Remove admin from "+n+"? They won’t be able to use the admin code again until you allow it."))return;b.disabled=true;
+  try{const rec={fid,n:String(n||"Player").slice(0,20),by:myName().slice(0,20),t:{".sv":"timestamp"}};await rdb("PUT","/admrevoke/"+cleanId(fid),rec);CADB[cleanId(fid)]=rec;toast("🔒 Removed admin from "+n);try{audLog&&audLog("unadmin")}catch(e){}}catch(e){alert("Couldn’t remove admin. Check your internet, and that your Firebase rules include the new “admrevoke” section.");b.disabled=false;return}cadmCard(false)});
+ el.querySelectorAll("[data-cau]").forEach(b=>b.onclick=async()=>{const fid=b.dataset.cau;b.disabled=true;try{await rdb("DELETE","/admrevoke/"+cleanId(fid));delete CADB[cleanId(fid)];toast("✅ They can use the admin code again")}catch(e){alert("Couldn’t change that. Check your internet.");b.disabled=false;return}cadmCard(false)})}
+async function admRevChk(){if(!bzBase()||!S.fid||harshOwn())return;let v=null;try{v=await rdb("GET","/admrevoke/"+cleanId(S.fid))}catch(e){return}if(!v||!v.fid||!(S.adm||S.admOwn))return;
+ S.adm=false;S.admOwn=false;ISOWN=false;ISADM=!!S.roleAdm;save();const t=$("adm");if(t)t.style.display=ISADM?"":"none";try{advNav()}catch(e){}upd();toast("🔒 The owner removed your admin");seenPub();if(view==="admin"&&!ISADM){view="shop";render()}}
+setTimeout(admRevChk,2500);setInterval(()=>{if(S.adm||S.admOwn)admRevChk()},30000);
 /* ===== Gifts: give coins, cars, badges, rank stars and ranks to other players ===== */
 const GFT={to:null,k:"coins",pl:null,q:"",busy:false,em:"🏆",col:"#f2a516"};
 const giftPower=()=>!!(ISOWN||ISADM),GEMO=["🏆","⭐","🔥","👑","🚀","💎","⚡","❤️","🏅","🎁"];
@@ -2208,11 +2227,11 @@ function admField(n,t,d){const a=`data-f="${n}"`;
  if(n==="pack")return`<select ${a}>${PACKS.map(p=>`<option>${esc(p.n)}</option>`).join("")}</select>`;
  return`<input ${a} maxlength="140" placeholder="${esc(ADL[n]||n)}" style="width:100%">`}
 function admin(){
- m.innerHTML=`<div class="card"><h2>🛠️ Admin panel</h2><p><small>Tap a button. Commands that need details open a small form.</small></p><div id="ares" class="ares"></div><p style="margin:10px 0 0"><button class="t" id="admout">🔒 Log out of admin</button></p></div><div class="card" id="rlc" style="display:none"></div><div class="card" id="audc" style="display:none"></div><div id="af"></div><div class="card" id="nac"></div><div class="card" id="pbc"></div>`
+ m.innerHTML=`<div class="card"><h2>🛠️ Admin panel</h2><p><small>Tap a button. Commands that need details open a small form.</small></p><div id="ares" class="ares"></div><p style="margin:10px 0 0"><button class="t" id="admout">🔒 Log out of admin</button></p></div><div class="card" id="cac" style="display:none"></div><div class="card" id="rlc" style="display:none"></div><div class="card" id="audc" style="display:none"></div><div id="af"></div><div class="card" id="nac"></div><div class="card" id="pbc"></div>`
  +ADM.map((g,gi)=>`<div class="card"><b>${g.g}</b><div class="adm">${g.i.map((it,ii)=>`<button class="t admb ${it.ok?"dng":""}" data-ac="${gi}.${ii}">${it.l}</button>`).join("")}</div></div>`).join("")
  +`<div class="card"><b>⌨️ Or type a command</b><p style="margin:8px 0 0"><input id="cmd" placeholder="/coins add 500" style="width:100%"> <button id="run">Run</button></p><pre id="out" style="white-space:pre-wrap;font-size:.85rem;margin:10px 0 0"></pre></div><datalist id="dl-car">${C.map(c=>`<option value="${esc(c[0])}">`).join("")}</datalist><datalist id="dl-pl"></datalist>`;
  
- NADIRTY=false;NAE=null;naCard();naFetch();pubCard();RNEW=null;RPRF=false;rolesCard();roleFetch();AUD.rows=null;AUD.err="";audCard();
+ NADIRTY=false;NAE=null;naCard();naFetch();pubCard();RNEW=null;RPRF=false;rolesCard();roleFetch();cadmCard();AUD.rows=null;AUD.err="";audCard();
  $("admout").onclick=()=>{if(!confirm("Log out of admin on this device? You can log back in with the admin code."))return;S.adm=false;S.admOwn=false;ISOWN=false;ISADM=!!S.roleAdm;save();const t=$("adm");if(t)t.style.display=ISADM?"":"none";view="shop";render();upd();toast("🔒 Logged out of admin")};
  const out=$("out"),res=$("ares");out.textContent=LOG.slice(0,3000);res.textContent=LOG.split("\n\n")[0]||"Nothing run yet.";
  const go=async v=>{if(!v)return;let r;try{r=await cmd(v)}catch(e){r="Error: "+(e.message||e)}LOG=("> "+v+"\n"+r+"\n\n"+LOG).slice(0,6000);out.textContent=LOG.slice(0,3000);res.textContent="> "+v+"\n"+r;res.scrollIntoView({block:"nearest"});save();upd()};
@@ -2298,7 +2317,7 @@ async function cmd(l){const [c,...a]=l.replace(/^\//,"").split(/\s+/),rest=a.joi
 const ch=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,c;i<str.length;i++){c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
 const ADMH="1c5bzuht21b",codeH=c=>ch(String(c).trim()+"|cl");
 async function codeOK(c){const h=codeH(c);let want=S.admh||ADMH;if(DB&&!S.admh){try{const d=await DB.doc("config/adm").get();const v=d&&d.exists&&d.data();if(v&&v.h)want=v.h}catch(e){}}return h===want}
-async function unlock(){const c=prompt("Admin code:");if(c===null)return;if(await codeOK(c)){ISOWN=ISADM=true;S.adm=true;S.admOwn=true;save();audLog("admin");audClaim();setTimeout(roleFetch,300);advNav();$("adm").style.display="";alert("Admin tab unlocked! Tap 🛠️ Admin.");if(DB)pubOwner();upd()}else alert("Wrong code")}
+async function unlock(){const c=prompt("Admin code:");if(c===null)return;if(await codeOK(c)){let blk=null;try{if(bzBase()&&S.fid&&!harshOwn())blk=await rdb("GET","/admrevoke/"+cleanId(S.fid))}catch(e){}if(blk&&blk.fid){alert("🔒 The owner has turned off admin for this account.");return}setTimeout(seenPub,400);ISOWN=ISADM=true;S.adm=true;S.admOwn=true;save();audLog("admin");audClaim();setTimeout(roleFetch,300);advNav();$("adm").style.display="";alert("Admin tab unlocked! Tap 🛠️ Admin.");if(DB)pubOwner();upd()}else alert("Wrong code")}
 let tc=0;$("ttl").onclick=()=>{if(++tc>=5){tc=0;unlock()}};$("lockb").onclick=unlock;
 function watch(){
  DB.doc("flags/"+UID).onSnapshot(x=>{MYF=(x.exists&&x.data())||{};if(MYF.banned&&!ISOWN)render()},()=>{});
@@ -4181,8 +4200,8 @@ async function takeRole(fid,rid){fid=cleanId(fid);const A=RASSIGN[fid],ids=ridsO
 async function rdb(method,path,body){const base=bzBase();if(!base)throw new Error("noaddr");const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);try{const r=await fetch(base+path+".json",{method,body:body!==undefined?JSON.stringify(body):undefined,cache:"no-store",signal:ctl.signal});if(!r.ok)throw new Error("http"+r.status);return await r.json()}finally{clearTimeout(to)}}
 const cleanId=x=>String(x||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,40);
 async function roleFetch(){if(!bzBase())return;try{const[d,a]=await Promise.all([rdb("GET","/rdefs"),rdb("GET","/rassign")]);const D={admin:ADMIN_ROLE,builder:BUILDER_ROLE};if(d&&typeof d==="object")for(const v of Object.values(d))if(v&&v.id&&v.name)D[v.id]=v;RDEFS=D;const A={};if(a&&typeof a==="object")for(const v of Object.values(a))if(v&&v.fid&&v.rid)A[v.fid]=v;RASSIGN=A;roleApply();autoBuilderSync();upd();if(view==="admin")rolesCard()}catch(e){}}
-async function seenPub(){if(!bzBase()||!S.fid)return;try{await rdb("PUT","/seen/"+cleanId(S.fid),{fid:S.fid,n:myName().slice(0,20),a:ISADM?1:0,t:{".sv":"timestamp"}})}catch(e){}}
-async function seenFetch(){try{const j=await rdb("GET","/seen");RPR=j&&typeof j==="object"?Object.values(j).filter(p=>p&&p.fid).map(p=>({fid:p.fid,name:p.n||"Player",ts:+p.t||0,a:p.a===1})):[];ADMS=new Set(RPR.filter(p=>p.a).map(p=>p.fid))}catch(e){RPR=[]}}
+async function seenPub(){if(!bzBase()||!S.fid)return;try{await rdb("PUT","/seen/"+cleanId(S.fid),{fid:S.fid,n:myName().slice(0,20),a:ISADM?1:0,c:S.adm&&!harshOwn()?1:0,t:{".sv":"timestamp"}})}catch(e){}}
+async function seenFetch(){try{const j=await rdb("GET","/seen");RPR=j&&typeof j==="object"?Object.values(j).filter(p=>p&&p.fid).map(p=>({fid:p.fid,name:p.n||"Player",ts:+p.t||0,a:p.a===1,c:p.c===1})):[];ADMS=new Set(RPR.filter(p=>p.a).map(p=>p.fid))}catch(e){RPR=[]}}
 setTimeout(()=>{if(bzBase())seenFetch()},1500);setInterval(()=>{if(bzBase())seenFetch()},90000);
 setTimeout(()=>{roleFetch();seenPub()},600);setInterval(roleFetch,30000);setInterval(seenPub,120000);
 const okCol=c=>/^#[0-9a-f]{6}$/i.test(c||"")?c:"#9b59b6";
